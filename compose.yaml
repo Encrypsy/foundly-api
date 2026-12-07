@@ -1,0 +1,44 @@
+services: # Mendefinisikan seluruh service/container yang akan dijalankan oleh Docker Compose
+
+  web: # Service untuk aplikasi Django Foundly
+    build: . # Membangun Docker image menggunakan Dockerfile di direktori project saat ini
+    container_name: foundly_app # Menentukan nama container secara manual
+    restart: unless-stopped # Otomatis menjalankan ulang container jika berhenti, kecuali dihentikan secara manual
+
+    volumes:
+      - .:/app # Menghubungkan folder project di host (Fedora) ke direktori /app di dalam container
+
+    ports:
+      - "8000:8000" # Menghubungkan port 8000 host ke port 8000 container agar API bisa diakses dari luar
+
+    env_file:
+      - .env # Membaca environment variables dari file .env untuk konfigurasi Django
+
+    depends_on:
+      db:
+        condition: service_healthy # Menunggu service db sampai lolos healthcheck sebelum menjalankan web
+
+  db: # Service untuk database PostgreSQL
+    image: postgres:17-alpine # Menggunakan image PostgreSQL versi 17 berbasis Alpine Linux
+    container_name: foundly_db # Menentukan nama container PostgreSQL
+    restart: unless-stopped # Otomatis menjalankan ulang container jika berhenti, kecuali dihentikan secara manual
+
+    environment:
+      POSTGRES_DB: ${DB_NAME} # Membuat database dengan nama yang diambil dari environment variable DB_NAME
+      POSTGRES_USER: ${DB_USER} # Membuat user PostgreSQL berdasarkan environment variable DB_USER
+      POSTGRES_PASSWORD: ${DB_PASSWORD} # Menentukan password user PostgreSQL dari DB_PASSWORD
+
+    ports:
+      - "5433:5432" # Menghubungkan port 5433 host ke port 5432 container agar tidak bentrok dengan PostgreSQL lokal Fedora
+
+    volumes:
+      - foundly_postgres_data:/var/lib/postgresql/data # Menyimpan data PostgreSQL ke named volume agar data tetap tersimpan meskipun container dihapus
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"] # Memeriksa apakah PostgreSQL siap menerima koneksi menggunakan user dan database yang ditentukan
+      interval: 5s # Menjalankan pemeriksaan setiap 5 detik
+      timeout: 5s # Memberikan waktu maksimal 5 detik untuk satu pemeriksaan
+      retries: 5 # Menandai service unhealthy jika pemeriksaan gagal 5 kali berturut-turut
+
+volumes:
+  foundly_postgres_data: # Mendeklarasikan named volume yang digunakan untuk menyimpan data PostgreSQL secara persisten
