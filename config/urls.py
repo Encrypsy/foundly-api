@@ -20,9 +20,9 @@ schema_view = get_schema_view(
 urlpatterns = [
     path('admin/', admin.site.urls),
 
-    path('api/categories', include('categories.urls')),
-    path('api/locations', include('locations.urls')),
-    path('api/reports', include('reports.urls')),
+    path('api/categories/', include('categories.urls')),
+    path('api/locations/', include('locations.urls')),
+    path('api/reports/', include('reports.urls')),
 
     # Swagger UI
     path(
